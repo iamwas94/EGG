@@ -9,7 +9,9 @@ import pandas as pd
 import requests
 
 STATE_PATH = Path("state.json")
+HISTORY_PATH = Path("data/fred_history.json")
 SERIES = ["PCEPILFE", "FEDFUNDS", "STLFSI4", "T10Y2Y"]
+DEFAULT_REPORT_URL = "https://iamwas94.github.io/EGG/"
 
 
 def fetch_series(sid: str) -> pd.DataFrame:
@@ -39,6 +41,20 @@ def t10y2y_trend(df: pd.DataFrame, min_break: float = 0.0) -> str:
                 swing_high = vals[i - 1]
             prev_dir = -1
     return "상승" if trend == "UP" else "하락"
+
+
+def save_history(dfs: dict[str, pd.DataFrame]) -> None:
+    HISTORY_PATH.parent.mkdir(parents=True, exist_ok=True)
+    payload = {"generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "series": {}}
+    for sid, df in dfs.items():
+        # PCEPILFE는 YoY 계산을 위해 24개월치, 나머지는 최근 400포인트 저장
+        limit = 24 if sid == "PCEPILFE" else 400
+        sub = df.tail(limit)
+        payload["series"][sid] = [
+            {"date": row["date"].strftime("%Y-%m-%d"), "val": float(row["val"])}
+            for _, row in sub.iterrows()
+        ]
+    HISTORY_PATH.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def get_works_token() -> str:
@@ -79,13 +95,6 @@ def send_works_message(token: str, text: str) -> None:
     user_id = os.environ["WORKS_USER_ID"].strip()
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
 
-    info = requests.get(
-        f"https://www.worksapis.com/v1.0/bots/{bot_id}",
-        headers={"Authorization": f"Bearer {token}"},
-        timeout=15,
-    )
-    print("Bot info:", info.status_code, info.text)
-
     direct_url = f"https://www.worksapis.com/v1.0/bots/{bot_id}/users/{user_id}/messages"
     res = requests.post(
         direct_url,
@@ -99,14 +108,12 @@ def send_works_message(token: str, text: str) -> None:
 
     print("Direct API error:", res.status_code, res.text)
 
-    # 채널 생성 (members 필드 사용)
     ch = requests.post(
         f"https://www.worksapis.com/v1.0/bots/{bot_id}/channels",
         headers=headers,
         json={"members": [user_id]},
         timeout=15,
     )
-    print("Channel:", ch.status_code, ch.text)
     ch.raise_for_status()
 
     ch_data = ch.json()
@@ -120,16 +127,16 @@ def send_works_message(token: str, text: str) -> None:
         json={"content": {"type": "text", "text": text}},
         timeout=15,
     )
-    print("Channel msg:", msg_res.status_code, msg_res.text)
     msg_res.raise_for_status()
 
 
 def main() -> None:
     prev_state = json.loads(STATE_PATH.read_text(encoding="utf-8")) if STATE_PATH.exists() else {}
-    snap, dates = {}, {}
+    dfs, snap, dates = {}, {}, {}
 
     for sid in SERIES:
         df = fetch_series(sid)
+        dfs[sid] = df
         dates[sid] = df["date"].iloc[-1].strftime("%Y-%m-%d")
         if sid == "T10Y2Y":
             snap[sid] = t10y2y_trend(df)
@@ -142,6 +149,8 @@ def main() -> None:
             tr = "상승" if cur >= prv else "하락"
             snap[sid] = f"{cur:.2f}% ({tr})" if sid == "FEDFUNDS" else f"{cur:+.2f} ({tr})"
 
+    save_history(dfs)
+
     stress_down = "하락" in snap["STLFSI4"]
     spread_up = snap["T10Y2Y"] == "상승"
     badge = "롱 매수" if (stress_down != spread_up) else "숏 매수"
@@ -152,12 +161,14 @@ def main() -> None:
         return
 
     STATE_PATH.write_text(json.dumps(cur_state, ensure_ascii=False, indent=2), encoding="utf-8")
+    report_url = os.environ.get("REPORT_URL", DEFAULT_REPORT_URL).strip() or DEFAULT_REPORT_URL
     msg = (
         f"[FRED 매크로 업데이트] 시그널: {badge}\n"
         f"- PCEPILFE: {snap['PCEPILFE']} ({dates['PCEPILFE']})\n"
         f"- FEDFUNDS: {snap['FEDFUNDS']} ({dates['FEDFUNDS']})\n"
         f"- STLFSI4: {snap['STLFSI4']} ({dates['STLFSI4']})\n"
-        f"- T10Y2Y: {snap['T10Y2Y']} ({dates['T10Y2Y']})"
+        f"- T10Y2Y: {snap['T10Y2Y']} ({dates['T10Y2Y']})\n"
+        f"- 보고서: {report_url}"
     )
     send_works_message(get_works_token(), msg)
 
