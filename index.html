@@ -119,15 +119,9 @@
       font-weight: bold;
       letter-spacing: 0.3px;
     }
-    .trend-up {
-      color: #ef4444;
-    }
-    .trend-down {
-      color: #38bdf8;
-    }
-    .trend-flat {
-      color: #94a3b8;
-    }
+    .trend-up { color: #ef4444; }
+    .trend-down { color: #38bdf8; }
+    .trend-flat { color: #94a3b8; }
     .footnote {
       font-size: 7pt;
       color: #94a3b8;
@@ -308,6 +302,7 @@
       border: 1px solid #293548;
       border-radius: 5px;
       padding: 10px 12px;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
     }
     .phase-card.active {
       background-color: #0369a1;
@@ -415,7 +410,7 @@
   <div class="section-title">매크로 현황</div>
   <div class="quad-wrapper">
     <div class="quad-outer">
-      <div id="rate-axis-up" class="rate-axis rate-axis-left active" aria-label="금리상승 축">
+      <div id="rate-axis-up" class="rate-axis rate-axis-left" aria-label="금리상승 축">
         <div class="rate-axis-label">금리상승</div>
         <div class="rate-axis-arrow-up"></div>
         <div class="rate-axis-line"></div>
@@ -436,7 +431,7 @@
             <span id="badge-position" class="signal-badge long">롱 매수</span>
           </div>
           <div class="phase-card" id="phase-1"><div class="phase-title">1. 스태그플레이션 전반기</div></div>
-          <div class="phase-card active" id="phase-2"><div class="phase-title">2. 스태그플레이션 후반기</div></div>
+          <div class="phase-card" id="phase-2"><div class="phase-title">2. 스태그플레이션 후반기</div></div>
         </div>
 
         <div class="quad-cell q-pos-2">
@@ -542,6 +537,38 @@
       return 'trend-primary trend-flat';
     }
 
+    function determineMacroPhase(rateTrend, pceYoy, pceTrend) {
+      if (pceYoy === null || (rateTrend !== '상승' && rateTrend !== '하락') || (pceTrend !== '상승' && pceTrend !== '하락')) {
+        return null;
+      }
+
+      if (pceTrend === '하락') {
+        if (pceYoy > 2.0) {
+          // 스태그플레이션: PCE 2% 초과(∞ 이하) 하락 추세
+          return rateTrend === '상승' ? 'phase-1' : 'phase-2';
+        } else {
+          // 디플레이션: PCE 2% 이하 하락 추세
+          return rateTrend === '상승' ? 'phase-3' : 'phase-4';
+        }
+      } else {
+        // pceTrend === '상승'
+        if (pceYoy >= 2.0) {
+          // 후반: PCE 2% 이상 상승 추세
+          return rateTrend === '상승' ? 'phase-6' : 'phase-8';
+        } else {
+          // 전반: PCE 0% 이상 2% 미만 상승 추세
+          return rateTrend === '상승' ? 'phase-5' : 'phase-7';
+        }
+      }
+    }
+
+    function updatePhaseHighlight(activePhaseId) {
+      for (let i = 1; i <= 8; i++) {
+        const el = document.getElementById(`phase-${i}`);
+        if (el) el.classList.toggle('active', el.id === activePhaseId);
+      }
+    }
+
     function updateRateTrendAxes(rateTrend) {
       document.getElementById('rate-axis-up').classList.toggle('active', rateTrend === '상승');
       document.getElementById('rate-axis-down').classList.toggle('active', rateTrend === '하락');
@@ -581,17 +608,18 @@
       const stressRows = filterUpTo(FRED_HISTORY.STLFSI4, selectedDate);
       const spreadRows = filterUpTo(FRED_HISTORY.T10Y2Y, selectedDate);
 
+      let pceYoy = null;
       let pceTrend = '보합';
       if (pceRows.length >= 13) {
         const cur = pceRows[pceRows.length - 1].val;
         const prev12 = pceRows[pceRows.length - 13].val;
-        const yoy = (cur / prev12 - 1) * 100;
+        pceYoy = (cur / prev12 - 1) * 100;
         if (pceRows.length >= 14) {
           const prevYoy = (pceRows[pceRows.length - 2].val / pceRows[pceRows.length - 14].val - 1) * 100;
-          pceTrend = yoy >= prevYoy ? '상승' : '하락';
+          pceTrend = pceYoy >= prevYoy ? '상승' : '하락';
         }
         document.getElementById('val-pce').innerHTML =
-          `<span class="${trendClass(pceTrend)}">${yoy.toFixed(2)}% (${pceTrend})</span>`;
+          `<span class="${trendClass(pceTrend)}">${pceYoy.toFixed(2)}% (${pceTrend})</span>`;
         document.getElementById('text-ref-date1').textContent = `Updated: ${pceRows[pceRows.length - 1].date}`;
       }
 
@@ -622,6 +650,8 @@
         : spreadTrend === '하락' ? '<span class="trend-primary trend-down">하락</span>'
         : '<span class="trend-primary trend-flat">추세 미확정</span>';
 
+      const activePhaseId = determineMacroPhase(rateTrend, pceYoy, pceTrend);
+      updatePhaseHighlight(activePhaseId);
       updateRateTrendAxes(rateTrend);
       updatePositionBadge(stressTrend, spreadTrend);
 
