@@ -99,20 +99,20 @@ def send_works_message(token: str, text: str) -> None:
 
     print("Direct API error:", res.status_code, res.text)
 
-    # 1:1 발송이 막혀 있을 때 채널 생성 후 발송 테스트
+    # 채널 생성 (members 필드 사용)
     ch = requests.post(
         f"https://www.worksapis.com/v1.0/bots/{bot_id}/channels",
         headers=headers,
-        json={"participants": [user_id]},
+        json={"members": [user_id]},
         timeout=15,
     )
     print("Channel:", ch.status_code, ch.text)
-    if not ch.ok:
-        res.raise_for_status()
+    ch.raise_for_status()
 
-    channel_id = ch.json().get("channelId")
+    ch_data = ch.json()
+    channel_id = ch_data.get("channelId") or ch_data.get("channel_id")
     if not channel_id:
-        res.raise_for_status()
+        raise RuntimeError(f"Channel ID missing in response: {ch_data}")
 
     msg_res = requests.post(
         f"https://www.worksapis.com/v1.0/bots/{bot_id}/channels/{channel_id}/messages",
