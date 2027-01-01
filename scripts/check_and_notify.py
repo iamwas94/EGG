@@ -67,10 +67,9 @@ def get_works_token() -> str:
     res.raise_for_status()
     return res.json()["access_token"]
 
-
 def send_works_message(token: str, text: str) -> None:
-    bot_id = os.environ["WORKS_BOT_ID"]
-    user_id = os.environ["WORKS_USER_ID"]
+    bot_id = os.environ["WORKS_BOT_ID"].strip()
+    user_id = os.environ["WORKS_USER_ID"].strip()
     url = f"https://www.worksapis.com/v1.0/bots/{bot_id}/users/{user_id}/messages"
     res = requests.post(
         url,
@@ -78,8 +77,9 @@ def send_works_message(token: str, text: str) -> None:
         json={"content": {"type": "text", "text": text}},
         timeout=15,
     )
-    res.raise_for_status()
-
+    if not res.ok:
+        print("Works API error:", res.status_code, res.text)
+        res.raise_for_status()
 
 def main() -> None:
     prev_state = json.loads(STATE_PATH.read_text(encoding="utf-8")) if STATE_PATH.exists() else {}
