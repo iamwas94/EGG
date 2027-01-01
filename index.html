@@ -259,6 +259,7 @@
     .q-pos-4 { grid-column: 3; grid-row: 3; }
 
     .quad-cell {
+      position: relative;
       background-color: #162032;
       border: 1px solid #334155;
       border-radius: 6px;
@@ -275,18 +276,6 @@
       border-bottom: 1px solid #293548;
       padding-bottom: 6px;
     }
-    .quad-header-side {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-    .quad-signal-slot {
-      min-width: 56px;
-      display: flex;
-      justify-content: flex-end;
-      align-items: center;
-    }
     .quad-title {
       font-size: 11pt;
       font-weight: bold;
@@ -297,15 +286,35 @@
     .q-infl { color: #f59e0b; }
     .q-refl { color: #34d399; }
 
+    /* 사분면 바깥쪽 옆 배치 */
+    .quad-side-badge {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 5;
+      pointer-events: none;
+    }
+    .quad-cell[data-quad="q-pos-1"] .quad-side-badge,
+    .quad-cell[data-quad="q-pos-3"] .quad-side-badge {
+      left: -10px;
+      transform: translate(-100%, -50%);
+    }
+    .quad-cell[data-quad="q-pos-2"] .quad-side-badge,
+    .quad-cell[data-quad="q-pos-4"] .quad-side-badge {
+      right: -10px;
+      transform: translate(100%, -50%);
+    }
+
     .signal-badge {
       display: inline-block;
       color: #ffffff;
       font-size: 8pt;
       font-weight: bold;
-      padding: 2px 9px;
+      padding: 3px 10px;
       border-radius: 999px;
       letter-spacing: 0.3px;
       white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
     }
     .signal-badge.long { background-color: #ef4444; }
     .signal-badge.short { background-color: #2563eb; }
@@ -360,6 +369,11 @@
       .quad-grid { grid-column: 1; grid-row: 1; grid-template-columns: 1fr; grid-template-rows: auto; gap: 12px; }
       .pce-axis-v, .pce-axis-h { display: none; }
       .q-pos-1, .q-pos-2, .q-pos-3, .q-pos-4 { grid-column: 1; grid-row: auto; }
+      .quad-side-badge {
+        position: static;
+        transform: none !important;
+        margin-bottom: 4px;
+      }
     }
     @media (max-width: 520px) {
       .cards-grid { grid-template-columns: 1fr; }
@@ -441,45 +455,37 @@
         <div class="quad-cell q-pos-1" data-quad="q-pos-1">
           <div class="quad-header">
             <h3 class="quad-title q-stag">스태그플레이션 (통화)</h3>
-            <div class="quad-header-side">
-              <div class="quad-signal-slot" id="slot-q-pos-1"></div>
-            </div>
           </div>
           <div class="phase-card" id="phase-1"><div class="phase-title">1. 스태그플레이션 전반기</div></div>
           <div class="phase-card" id="phase-2"><div class="phase-title">2. 스태그플레이션 후반기</div></div>
+          <div class="quad-side-badge" id="slot-q-pos-1"></div>
         </div>
 
         <div class="quad-cell q-pos-2" data-quad="q-pos-2">
           <div class="quad-header">
             <h3 class="quad-title q-defl">디플레이션 (금, 채권)</h3>
-            <div class="quad-header-side">
-              <div class="quad-signal-slot" id="slot-q-pos-2"></div>
-            </div>
           </div>
           <div class="phase-card" id="phase-3"><div class="phase-title">3. 디플레이션 전반기</div></div>
           <div class="phase-card" id="phase-4"><div class="phase-title">4. 디플레이션 후반기</div></div>
+          <div class="quad-side-badge" id="slot-q-pos-2"></div>
         </div>
 
         <div class="quad-cell q-pos-3" data-quad="q-pos-3">
           <div class="quad-header">
             <h3 class="quad-title q-infl">인플레이션 (원자재)</h3>
-            <div class="quad-header-side">
-              <div class="quad-signal-slot" id="slot-q-pos-3"></div>
-            </div>
           </div>
           <div class="phase-card" id="phase-5"><div class="phase-title">5. 인플레이션 전반기</div></div>
           <div class="phase-card" id="phase-6"><div class="phase-title">6. 인플레이션 후반기</div></div>
+          <div class="quad-side-badge" id="slot-q-pos-3"></div>
         </div>
 
         <div class="quad-cell q-pos-4" data-quad="q-pos-4">
           <div class="quad-header">
             <h3 class="quad-title q-refl">리플레이션 (주식)</h3>
-            <div class="quad-header-side">
-              <div class="quad-signal-slot" id="slot-q-pos-4"></div>
-            </div>
           </div>
           <div class="phase-card" id="phase-7"><div class="phase-title">7. 리플레이션 전반기</div></div>
           <div class="phase-card" id="phase-8"><div class="phase-title">8. 리플레이션 후반기</div></div>
+          <div class="quad-side-badge" id="slot-q-pos-4"></div>
         </div>
       </div>
 
@@ -616,26 +622,31 @@
       const badge = document.getElementById('badge-position');
       if (!badge) return;
 
+      document.querySelectorAll('.quad-side-badge').forEach(slot => {
+        slot.innerHTML = '';
+      });
+
+      const targetQuad = PHASE_TO_QUAD[activePhaseId];
+      if (!targetQuad) {
+        badge.style.display = 'none';
+        return;
+      }
+
       const isInverse = (stressTrend === '하락' && spreadTrend === '상승') ||
                         (stressTrend === '상승' && spreadTrend === '하락');
       badge.textContent = isInverse ? '롱 매수' : '숏 매수';
       badge.className = `signal-badge ${isInverse ? 'long' : 'short'}`;
       badge.style.display = 'inline-block';
 
-      const targetQuad = PHASE_TO_QUAD[activePhaseId] || 'q-pos-1';
-      const slots = document.querySelectorAll('.quad-signal-slot');
-      slots.forEach(slot => {
-        if (slot.id === `slot-${targetQuad}`) {
-          slot.appendChild(badge);
-        } else {
-          slot.innerHTML = '';
-        }
-      });
+      const targetSlot = document.getElementById(`slot-${targetQuad}`);
+      if (targetSlot) {
+        targetSlot.appendChild(badge);
+      }
     }
 
     async function loadHistory() {
       try {
-        const res = await fetch('./data/fred_history.json', { cache: 'no-store' });
+        const res = await fetch(`./data/fred_history.json?v=${Date.now()}`, { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
           FRED_HISTORY = data.series || null;
@@ -650,6 +661,7 @@
       const selectedDate = document.getElementById('reportDate').value || '2027-01-01';
       if (!FRED_HISTORY) {
         document.getElementById('val-pce').innerHTML = '<span class="trend-primary trend-flat">데이터 대기중</span>';
+        updatePositionBadge(null, null, null);
         return;
       }
 
@@ -682,7 +694,7 @@
         document.getElementById('text-ref-date2').textContent = `Updated: ${rateInfo.date} (avail: ${rateInfo.available_date})`;
       }
 
-      let stressTrend = '하락';
+      let stressTrend = null;
       if (stressRows.length >= 2) {
         const cur = stressRows[stressRows.length - 1].val;
         const prv = stressRows[stressRows.length - 2].val;
