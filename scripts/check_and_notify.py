@@ -281,14 +281,7 @@ def main() -> None:
 
     STATE_PATH.write_text(json.dumps(cur_state, ensure_ascii=False, indent=2), encoding="utf-8")
     report_url = os.environ.get("REPORT_URL", DEFAULT_REPORT_URL).strip() or DEFAULT_REPORT_URL
-    msg = (
-        f"[FRED 매크로 업데이트] 시그널: {badge}\n"
-        f"- PCEPILFE: {snap['PCEPILFE']} ({dates['PCEPILFE']})\n"
-        f"- FEDFUNDS: {snap['FEDFUNDS']} ({dates['FEDFUNDS']})\n"
-        f"- STLFSI4: {snap['STLFSI4']} ({dates['STLFSI4']})\n"
-        f"- T10Y2Y: {snap['T10Y2Y']} ({dates['T10Y2Y']})\n"
-        f"- 보고서: {report_url}"
-    )
+    msg = f"[FRED 매크로 업데이트]\n{report_url}"
     send_works_message(get_works_token(), msg)
 
 
