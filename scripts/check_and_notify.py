@@ -42,15 +42,19 @@ def t10y2y_trend(df: pd.DataFrame, min_break: float = 0.0) -> str:
 
 
 def get_works_token() -> str:
+    raw_key = os.environ["WORKS_PRIVATE_KEY"].strip()
+    if "\\n" in raw_key:
+        raw_key = raw_key.replace("\\n", "\n")
+
     now = int(time.time())
     assertion = jwt.encode(
         {
-            "iss": os.environ["WORKS_CLIENT_ID"],
-            "sub": os.environ["WORKS_SERVICE_ACCOUNT"],
+            "iss": os.environ["WORKS_CLIENT_ID"].strip(),
+            "sub": os.environ["WORKS_SERVICE_ACCOUNT"].strip(),
             "iat": now,
             "exp": now + 3600,
         },
-        os.environ["WORKS_PRIVATE_KEY"],
+        raw_key,
         algorithm="RS256",
     )
     res = requests.post(
@@ -58,28 +62,42 @@ def get_works_token() -> str:
         data={
             "assertion": assertion,
             "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
-            "client_id": os.environ["WORKS_CLIENT_ID"],
-            "client_secret": os.environ["WORKS_CLIENT_SECRET"],
+            "client_id": os.environ["WORKS_CLIENT_ID"].strip(),
+            "client_secret": os.environ["WORKS_CLIENT_SECRET"].strip(),
             "scope": "bot",
         },
         timeout=15,
     )
-    res.raise_for_status()
+    if not res.ok:
+        print("Token API error:", res.status_code, res.text)
+        res.raise_for_status()
     return res.json()["access_token"]
+
 
 def send_works_message(token: str, text: str) -> None:
     bot_id = os.environ["WORKS_BOT_ID"].strip()
     user_id = os.environ["WORKS_USER_ID"].strip()
+    headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+
+    # 진단용: 봇 조회 권한 먼저 확인
+    info = requests.get(
+        f"https://www.worksapis.com/v1.0/bots/{bot_id}",
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=15,
+    )
+    print("Bot info:", info.status_code, info.text)
+
     url = f"https://www.worksapis.com/v1.0/bots/{bot_id}/users/{user_id}/messages"
     res = requests.post(
         url,
-        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+        headers=headers,
         json={"content": {"type": "text", "text": text}},
         timeout=15,
     )
     if not res.ok:
         print("Works API error:", res.status_code, res.text)
         res.raise_for_status()
+
 
 def main() -> None:
     prev_state = json.loads(STATE_PATH.read_text(encoding="utf-8")) if STATE_PATH.exists() else {}
