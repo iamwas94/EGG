@@ -11,12 +11,13 @@ import requests
 STATE_PATH = Path("state.json")
 HISTORY_PATH = Path("data/fred_history.json")
 SERIES = ["PCEPI", "DFEDTARU", "STLFSI4", "T10Y2Y"]
+HISTORY_CUTOFF = pd.Timestamp("2009-01-01")
 DEFAULT_REPORT_URL = "https://iamwas94.github.io/EGG/"
 
 
 def fetch_series(sid: str) -> pd.DataFrame:
     url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}"
-    df = pd.read_csv(io.StringIO(requests.get(url, timeout=20).text), na_values=".")
+    df = pd.read_csv(io.StringIO(requests.get(url, timeout=30).text), na_values=".")
     df = df.rename(columns={df.columns[0]: "date", sid: "val"})
     df["date"] = pd.to_datetime(df["date"])
     df["val"] = pd.to_numeric(df["val"], errors="coerce")
@@ -119,17 +120,14 @@ def t10y2y_trend(df: pd.DataFrame, min_break: float = 0.0) -> str:
 
 def save_history(dfs: dict[str, pd.DataFrame]) -> None:
     HISTORY_PATH.parent.mkdir(parents=True, exist_ok=True)
-    payload = {"generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "series": {}}
+    payload = {
+        "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "cutoff": HISTORY_CUTOFF.strftime("%Y-%m-%d"),
+        "series": {},
+    }
     for sid, df in dfs.items():
-        if sid == "PCEPI":
-            limit = 60
-        elif sid == "DFEDTARU":
-            limit = 400
-        else:
-            limit = 400
-
         work = add_rate_available_date(df) if sid == "DFEDTARU" else df
-        sub = work.tail(limit)
+        sub = work[work["date"] >= HISTORY_CUTOFF]
         rows = []
         for _, row in sub.iterrows():
             item = {"date": row["date"].strftime("%Y-%m-%d"), "val": float(row["val"])}
@@ -137,7 +135,10 @@ def save_history(dfs: dict[str, pd.DataFrame]) -> None:
                 item["available_date"] = row["available_date"].strftime("%Y-%m-%d")
             rows.append(item)
         payload["series"][sid] = rows
-    HISTORY_PATH.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    HISTORY_PATH.write_text(
+        json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
 
 
 def get_works_token() -> str:
