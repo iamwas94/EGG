@@ -79,7 +79,6 @@ def send_works_message(token: str, text: str) -> None:
     user_id = os.environ["WORKS_USER_ID"].strip()
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
 
-    # 진단용: 봇 조회 권한 먼저 확인
     info = requests.get(
         f"https://www.worksapis.com/v1.0/bots/{bot_id}",
         headers={"Authorization": f"Bearer {token}"},
@@ -87,16 +86,42 @@ def send_works_message(token: str, text: str) -> None:
     )
     print("Bot info:", info.status_code, info.text)
 
-    url = f"https://www.worksapis.com/v1.0/bots/{bot_id}/users/{user_id}/messages"
+    direct_url = f"https://www.worksapis.com/v1.0/bots/{bot_id}/users/{user_id}/messages"
     res = requests.post(
-        url,
+        direct_url,
         headers=headers,
         json={"content": {"type": "text", "text": text}},
         timeout=15,
     )
-    if not res.ok:
-        print("Works API error:", res.status_code, res.text)
+    if res.ok:
+        print("Direct message sent:", res.status_code)
+        return
+
+    print("Direct API error:", res.status_code, res.text)
+
+    # 1:1 발송이 막혀 있을 때 채널 생성 후 발송 테스트
+    ch = requests.post(
+        f"https://www.worksapis.com/v1.0/bots/{bot_id}/channels",
+        headers=headers,
+        json={"participants": [user_id]},
+        timeout=15,
+    )
+    print("Channel:", ch.status_code, ch.text)
+    if not ch.ok:
         res.raise_for_status()
+
+    channel_id = ch.json().get("channelId")
+    if not channel_id:
+        res.raise_for_status()
+
+    msg_res = requests.post(
+        f"https://www.worksapis.com/v1.0/bots/{bot_id}/channels/{channel_id}/messages",
+        headers=headers,
+        json={"content": {"type": "text", "text": text}},
+        timeout=15,
+    )
+    print("Channel msg:", msg_res.status_code, msg_res.text)
+    msg_res.raise_for_status()
 
 
 def main() -> None:
