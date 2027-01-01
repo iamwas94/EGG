@@ -618,8 +618,8 @@
         document.getElementById('text-ref-date4').textContent = `Updated: ${spreadRows[spreadRows.length - 1].date}`;
       }
       document.getElementById('val-spread').innerHTML =
-        spreadTrend === '상승' ? '<span class="trend-primary trend-up">▲ 상승</span>'
-        : spreadTrend === '하락' ? '<span class="trend-primary trend-down">▼ 하락</span>'
+        spreadTrend === '상승' ? '<span class="trend-primary trend-up">상승</span>'
+        : spreadTrend === '하락' ? '<span class="trend-primary trend-down">하락</span>'
         : '<span class="trend-primary trend-flat">추세 미확정</span>';
 
       updateRateTrendAxes(rateTrend);
