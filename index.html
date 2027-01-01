@@ -131,6 +131,24 @@
       line-height: 1.4;
     }
 
+    /* 매크로 현황 요약 바 */
+    .macro-summary-bar {
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+      font-size: 11.5pt;
+      font-weight: bold;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .summary-pos-long { color: #ef4444; }
+    .summary-pos-short { color: #38bdf8; }
+    .summary-pos-none { color: #94a3b8; }
+
     /* 2. 매크로 현황 (4사분면 + PCE 추세축 + 좌/우 기준금리 추세축) */
     .quad-wrapper {
       background-color: #1e293b;
@@ -259,7 +277,6 @@
     .q-pos-4 { grid-column: 3; grid-row: 3; }
 
     .quad-cell {
-      position: relative;
       background-color: #162032;
       border: 1px solid #334155;
       border-radius: 6px;
@@ -285,39 +302,6 @@
     .q-defl { color: #38bdf8; }
     .q-infl { color: #f59e0b; }
     .q-refl { color: #34d399; }
-
-    /* 사분면 바깥쪽 옆 배치 */
-    .quad-side-badge {
-      position: absolute;
-      top: 50%;
-      transform: translateY(-50%);
-      z-index: 5;
-      pointer-events: none;
-    }
-    .quad-cell[data-quad="q-pos-1"] .quad-side-badge,
-    .quad-cell[data-quad="q-pos-3"] .quad-side-badge {
-      left: -10px;
-      transform: translate(-100%, -50%);
-    }
-    .quad-cell[data-quad="q-pos-2"] .quad-side-badge,
-    .quad-cell[data-quad="q-pos-4"] .quad-side-badge {
-      right: -10px;
-      transform: translate(100%, -50%);
-    }
-
-    .signal-badge {
-      display: inline-block;
-      color: #ffffff;
-      font-size: 8pt;
-      font-weight: bold;
-      padding: 3px 10px;
-      border-radius: 999px;
-      letter-spacing: 0.3px;
-      white-space: nowrap;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-    }
-    .signal-badge.long { background-color: #ef4444; }
-    .signal-badge.short { background-color: #2563eb; }
 
     .phase-card {
       background-color: #0f172a;
@@ -369,11 +353,6 @@
       .quad-grid { grid-column: 1; grid-row: 1; grid-template-columns: 1fr; grid-template-rows: auto; gap: 12px; }
       .pce-axis-v, .pce-axis-h { display: none; }
       .q-pos-1, .q-pos-2, .q-pos-3, .q-pos-4 { grid-column: 1; grid-row: auto; }
-      .quad-side-badge {
-        position: static;
-        transform: none !important;
-        margin-bottom: 4px;
-      }
     }
     @media (max-width: 520px) {
       .cards-grid { grid-template-columns: 1fr; }
@@ -435,6 +414,8 @@
   </div>
 
   <div class="section-title">매크로 현황</div>
+  <div class="macro-summary-bar" id="macro-summary">국면 판정 대기중</div>
+
   <div class="quad-wrapper">
     <div class="quad-outer">
       <div id="rate-axis-up" class="rate-axis rate-axis-left" aria-label="금리상승 축">
@@ -452,44 +433,38 @@
         <div class="pce-axis-v" aria-hidden="true"></div>
         <div class="pce-axis-h" aria-hidden="true"></div>
 
-        <div class="quad-cell q-pos-1" data-quad="q-pos-1">
+        <div class="quad-cell q-pos-1">
           <div class="quad-header">
             <h3 class="quad-title q-stag">스태그플레이션 (통화)</h3>
           </div>
           <div class="phase-card" id="phase-1"><div class="phase-title">1. 스태그플레이션 전반기</div></div>
           <div class="phase-card" id="phase-2"><div class="phase-title">2. 스태그플레이션 후반기</div></div>
-          <div class="quad-side-badge" id="slot-q-pos-1"></div>
         </div>
 
-        <div class="quad-cell q-pos-2" data-quad="q-pos-2">
+        <div class="quad-cell q-pos-2">
           <div class="quad-header">
             <h3 class="quad-title q-defl">디플레이션 (금, 채권)</h3>
           </div>
           <div class="phase-card" id="phase-3"><div class="phase-title">3. 디플레이션 전반기</div></div>
           <div class="phase-card" id="phase-4"><div class="phase-title">4. 디플레이션 후반기</div></div>
-          <div class="quad-side-badge" id="slot-q-pos-2"></div>
         </div>
 
-        <div class="quad-cell q-pos-3" data-quad="q-pos-3">
+        <div class="quad-cell q-pos-3">
           <div class="quad-header">
             <h3 class="quad-title q-infl">인플레이션 (원자재)</h3>
           </div>
           <div class="phase-card" id="phase-5"><div class="phase-title">5. 인플레이션 전반기</div></div>
           <div class="phase-card" id="phase-6"><div class="phase-title">6. 인플레이션 후반기</div></div>
-          <div class="quad-side-badge" id="slot-q-pos-3"></div>
         </div>
 
-        <div class="quad-cell q-pos-4" data-quad="q-pos-4">
+        <div class="quad-cell q-pos-4">
           <div class="quad-header">
             <h3 class="quad-title q-refl">리플레이션 (주식)</h3>
           </div>
           <div class="phase-card" id="phase-7"><div class="phase-title">7. 리플레이션 전반기</div></div>
           <div class="phase-card" id="phase-8"><div class="phase-title">8. 리플레이션 후반기</div></div>
-          <div class="quad-side-badge" id="slot-q-pos-4"></div>
         </div>
       </div>
-
-      <span id="badge-position" class="signal-badge long" style="display:none;">롱 매수</span>
 
       <div id="rate-axis-down" class="rate-axis rate-axis-right" aria-label="금리하락 축">
         <div class="rate-axis-line"></div>
@@ -507,15 +482,15 @@
   <script>
     let FRED_HISTORY = null;
 
-    const PHASE_TO_QUAD = {
-      'phase-1': 'q-pos-1',
-      'phase-2': 'q-pos-1',
-      'phase-3': 'q-pos-2',
-      'phase-4': 'q-pos-2',
-      'phase-5': 'q-pos-3',
-      'phase-6': 'q-pos-3',
-      'phase-7': 'q-pos-4',
-      'phase-8': 'q-pos-4'
+    const PHASE_META = {
+      'phase-1': { label: '스태그플레이션 전반기', asset: '통화' },
+      'phase-2': { label: '스태그플레이션 후반기', asset: '통화' },
+      'phase-3': { label: '디플레이션 전반기', asset: '금, 채권' },
+      'phase-4': { label: '디플레이션 후반기', asset: '금, 채권' },
+      'phase-5': { label: '인플레이션 전반기', asset: '원자재' },
+      'phase-6': { label: '인플레이션 후반기', asset: '원자재' },
+      'phase-7': { label: '리플레이션 전반기', asset: '주식' },
+      'phase-8': { label: '리플레이션 후반기', asset: '주식' }
     };
 
     function filterUpTo(rows, dateStr) {
@@ -618,30 +593,23 @@
       document.getElementById('rate-axis-down').classList.toggle('active', rateTrend === '하락');
     }
 
-    function updatePositionBadge(stressTrend, spreadTrend, activePhaseId) {
-      const badge = document.getElementById('badge-position');
-      if (!badge) return;
+    function updateMacroSummary(stressTrend, spreadTrend, activePhaseId) {
+      const summaryEl = document.getElementById('macro-summary');
+      if (!summaryEl) return;
 
-      document.querySelectorAll('.quad-side-badge').forEach(slot => {
-        slot.innerHTML = '';
-      });
-
-      const targetQuad = PHASE_TO_QUAD[activePhaseId];
-      if (!targetQuad) {
-        badge.style.display = 'none';
+      const meta = PHASE_META[activePhaseId];
+      if (!meta || !stressTrend || (spreadTrend !== '상승' && spreadTrend !== '하락')) {
+        summaryEl.textContent = '국면 판정 대기중';
         return;
       }
 
       const isInverse = (stressTrend === '하락' && spreadTrend === '상승') ||
                         (stressTrend === '상승' && spreadTrend === '하락');
-      badge.textContent = isInverse ? '롱 매수' : '숏 매수';
-      badge.className = `signal-badge ${isInverse ? 'long' : 'short'}`;
-      badge.style.display = 'inline-block';
+      const positionText = isInverse ? '롱 매수' : '숏 매수';
+      const positionClass = isInverse ? 'summary-pos-long' : 'summary-pos-short';
 
-      const targetSlot = document.getElementById(`slot-${targetQuad}`);
-      if (targetSlot) {
-        targetSlot.appendChild(badge);
-      }
+      summaryEl.innerHTML =
+        `${meta.label} / ${meta.asset} / <span class="${positionClass}">${positionText}</span>`;
     }
 
     async function loadHistory() {
@@ -661,7 +629,7 @@
       const selectedDate = document.getElementById('reportDate').value || '2027-01-01';
       if (!FRED_HISTORY) {
         document.getElementById('val-pce').innerHTML = '<span class="trend-primary trend-flat">데이터 대기중</span>';
-        updatePositionBadge(null, null, null);
+        updateMacroSummary(null, null, null);
         return;
       }
 
@@ -716,7 +684,7 @@
       const activePhaseId = determineMacroPhase(rateTrend, pceYoy, pceTrend);
       updatePhaseHighlight(activePhaseId);
       updateRateTrendAxes(rateTrend);
-      updatePositionBadge(stressTrend, spreadTrend, activePhaseId);
+      updateMacroSummary(stressTrend, spreadTrend, activePhaseId);
 
       const btn = document.getElementById('updateBtn');
       btn.textContent = '반영됨';
