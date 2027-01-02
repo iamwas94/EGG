@@ -594,17 +594,26 @@
 
       if (pceTrend === '하락') {
         if (pceYoy > 2.0) {
+          // 스테그플레이션: PCE ∞ ~ 2 하락 추세
           return rateTrend === '상승' ? 'phase-1' : 'phase-2';
-        } else {
+        }
+        if (pceYoy >= 0.0 && pceYoy <= 2.0) {
+          // 디플레이션: PCE 2 ~ 0 하락 추세
           return rateTrend === '상승' ? 'phase-3' : 'phase-4';
         }
-      } else {
-        if (pceYoy >= 2.0) {
-          return rateTrend === '상승' ? 'phase-6' : 'phase-8';
-        } else {
-          return rateTrend === '상승' ? 'phase-5' : 'phase-7';
-        }
+        return null;
       }
+
+      // pceTrend === '상승'
+      if (pceYoy >= 2.0) {
+        // 인플레이션/리플레이션 후반: PCE 2 ~ ∞ 상승 추세
+        return rateTrend === '상승' ? 'phase-6' : 'phase-8';
+      }
+      if (pceYoy >= 0.0 && pceYoy < 2.0) {
+        // 인플레이션/리플레이션 전반: PCE 0 ~ 2 상승 추세
+        return rateTrend === '상승' ? 'phase-5' : 'phase-7';
+      }
+      return null;
     }
 
     function updatePhaseHighlight(activePhaseId) {
